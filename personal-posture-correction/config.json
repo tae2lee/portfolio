@@ -1,0 +1,7 @@
+{
+  "rules": {"neck_max": 30, "neck_margin": 12, "torso_max": 20, "torso_margin": 10, "ankle_drop_min": 0.35, "vis_min": 0.5},
+  "alert": {"hold_sec": 3, "cooldown_sec": 30, "smooth_frames": 5},
+  "calibration": {"seconds": 8, "min_samples": 30},
+  "mqtt": {"host": "localhost", "port": 1883, "topic": "posture"},
+  "database": "posture.db"
+}

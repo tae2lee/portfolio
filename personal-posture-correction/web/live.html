@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>감시 중</title>
+<style>body{font-family:sans-serif;text-align:center;padding:24px}#status{font-size:40px;font-weight:700}.bad{color:#e2231a}</style>
+<h1>감시 중 👀</h1>
+<p id="status">연결 중</p>
+<p id="angles"></p>
+<p id="summary"></p>
+<p><a href="/demo">카메라 없이 시연 화면 보기</a></p>
+<script>
+const LABEL = {GOOD: "바른 자세", TURTLE_NECK: "거북목", SLOUCH: "허리 굽음", CROSS_LEG: "아빠다리", ANOMALY: "자세 흐트러짐", AWAY: "자리 비움"};
+const el = (id) => document.getElementById(id);
+new EventSource("/api/stream").onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  el("status").textContent = LABEL[m.status];
+  el("status").className = ["GOOD", "AWAY"].includes(m.status) ? "" : "bad";
+  el("angles").textContent = m.neck == null ? "" : `목 ${m.neck}° · 허리 ${m.torso}°`;
+};
+async function refresh() {
+  const s = await (await fetch("/api/summary")).json();
+  el("summary").textContent = `24시간 경고 ${s.alerts}회` + (s.good_ratio == null ? "" : ` · 바른 자세 ${Math.round(s.good_ratio * 100)}%`);
+}
+refresh();
+setInterval(refresh, 5000);
+</script>
+</html>
