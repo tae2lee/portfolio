@@ -1,0 +1,10 @@
+flask
+scikit-learn
+paho-mqtt
+# 카메라 사용 시
+opencv-python
+mediapipe
+# 라즈베리파이 GPIO 사용 시
+gpiozero
+# 테스트
+pytest
