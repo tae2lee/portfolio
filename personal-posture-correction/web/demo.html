@@ -1,0 +1,838 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>감시 중 👀</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#F4F3EF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 레이아웃: 안드로이드 세로 한 화면. 위에서부터 CCTV → 수치 → 키치 버튼 → 스트레칭 카드가 남은 높이를 채운다.
+   기본 화면은 단순하게, 버튼·딱지·경고에만 키치 포스터 스타일. */
+:root {
+  --bg: #F4F3EF;
+  --surface: #FFFFFF;
+  --line: #E4E2DC;
+  --text: #1A1A1A;
+  --muted: #74726C;
+  --good: #2E9D57;
+  --bad: #E2231A;
+  --sheet-dim: rgba(20, 20, 20, .38);
+  --frame: #1A1A1A;
+  --desk-bg: #E3E1DB;
+
+  /* 키치 전용 */
+  --k-ink: #141414;
+  --k-shadow: #141414;
+  --k-red: #E2231A;
+  --k-blue: #1E3FD0;
+  --k-yellow: #FFC93C;
+  --k-paper: #FFFDF6;
+  --k-on-dark: #FFFFFF;
+  --k-off-shadow: #C9C7C1;
+
+  /* 스트레칭 카드 파스텔 */
+  --c-blue: #DCEAF0;
+  --c-purple: #ECE2F4;
+  --c-green: #E3EDD3;
+  --c-peach: #F8E6D3;
+  --seg-bg: rgba(255, 255, 255, .55);
+  --fig-ink: #1A1A1A;
+  --fig-head: #FFFFFF;
+
+  --body: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --display: "Black Han Sans", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --mono: "Space Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17181B; --surface: #222327; --line: #34363B; --text: #EDEBE6; --muted: #9C9A94;
+    --good: #45B86E; --bad: #FF4A3D; --sheet-dim: rgba(0, 0, 0, .55); --frame: #000000; --desk-bg: #0E0F11;
+    --k-ink: #0B0B0B; --k-shadow: #EDEBE6; --k-off-shadow: #3C3E43;
+    --c-blue: #22343C; --c-purple: #322A3B; --c-green: #29331F; --c-peach: #3A2D22;
+    --seg-bg: rgba(255, 255, 255, .08); --fig-ink: #EDEBE6; --fig-head: #17181B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17181B; --surface: #222327; --line: #34363B; --text: #EDEBE6; --muted: #9C9A94;
+  --good: #45B86E; --bad: #FF4A3D; --sheet-dim: rgba(0, 0, 0, .55); --frame: #000000; --desk-bg: #0E0F11;
+  --k-ink: #0B0B0B; --k-shadow: #EDEBE6; --k-off-shadow: #3C3E43;
+  --c-blue: #22343C; --c-purple: #322A3B; --c-green: #29331F; --c-peach: #3A2D22;
+  --seg-bg: rgba(255, 255, 255, .08); --fig-ink: #EDEBE6; --fig-head: #17181B;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body { margin: 0; font-family: var(--body); color: var(--text); background: var(--bg); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--k-blue); outline-offset: 2px; }
+h1, h2, p { margin: 0; }
+
+.app {
+  height: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 10px 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--bg);
+}
+@media (min-width: 600px) and (min-height: 700px) {
+  body { display: grid; place-items: center; background: var(--desk-bg); }
+  .app { width: 412px; height: min(calc(100% - 40px), 915px); border-radius: 32px; box-shadow: 0 0 0 10px var(--frame), 0 24px 60px rgba(0,0,0,.25); overflow: hidden; position: relative; }
+}
+
+/* 상단 바 */
+.top { display: flex; align-items: center; justify-content: space-between; height: 36px; flex: none; }
+.brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; letter-spacing: -0.2px; }
+.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--good); transition: background .3s; }
+.brand-dot.bad { background: var(--bad); }
+.top-right { display: flex; gap: 6px; align-items: center; }
+.chip { font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+.k-demo { font-family: var(--display); font-size: 14px; padding: 5px 11px; border-radius: 99px; background: var(--k-yellow); color: #141414; border: 2px solid var(--k-ink); box-shadow: 2px 2px 0 var(--k-shadow); transform: rotate(-2deg); }
+.k-demo:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--k-shadow); }
+
+/* CCTV */
+.cctv { position: relative; flex: none; width: 100%; aspect-ratio: 4 / 3; max-height: 34%; max-width: 100%; border-radius: 18px; overflow: hidden; background: #1E2226; outline: 3px solid transparent; transition: outline-color .2s; }
+.cctv.bad { outline-color: var(--bad); }
+.cctv svg.scene { width: 100%; height: 100%; display: block; }
+.hud { position: absolute; display: flex; gap: 6px; }
+.hud-tl { top: 10px; left: 10px; }
+.hud-tr { top: 10px; right: 10px; }
+.hud-bl { bottom: 10px; left: 10px; }
+.hud-br { bottom: 10px; right: 10px; }
+.rec, .hud-chip { font-family: var(--mono); font-size: 11px; color: #EEEEEE; background: rgba(0,0,0,.55); padding: 4px 8px; border-radius: 8px; display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.rec i { width: 7px; height: 7px; border-radius: 50%; background: #E2231A; animation: blink 1s steps(2) infinite; }
+.rec b { font-weight: 400; }
+@keyframes blink { 50% { opacity: 0; } }
+.status-pill { font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 99px; background: rgba(255,255,255,.92); color: #1A1A1A; }
+.status-pill.good { background: #2E9D57; color: #FFFFFF; }
+.status-pill.bad { background: #E2231A; color: #FFFFFF; }
+.status-pill.away { background: #8E8E8E; color: #FFFFFF; }
+.status-pill.calib { background: #1E3FD0; color: #FFFFFF; }
+
+/* 수치 타일 */
+.stats { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 8px; flex: none; }
+.tile { position: relative; background: var(--surface); border-radius: 14px; padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; }
+.t-label { font-size: 11px; color: var(--muted); }
+.t-big { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+.t-val { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.t-word { font-size: 14px; line-height: 1.3; white-space: nowrap; }
+.over { color: var(--bad); }
+.spark { position: absolute; left: 0; right: 0; bottom: 4px; width: 100%; height: 16px; }
+.spark polyline { fill: none; stroke: var(--good); stroke-width: 2; opacity: .55; vector-effect: non-scaling-stroke; }
+.bar { position: relative; height: 4px; background: var(--line); border-radius: 99px; margin-top: 4px; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--good); border-radius: 99px; transition: width .4s, background .4s; }
+.bar i.over { background: var(--bad); }
+.bar em { position: absolute; top: -3px; width: 2px; height: 10px; background: var(--text); border-radius: 1px; }
+.today, .calib-msg { font-size: 12px; color: var(--muted); flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.today { margin-top: -2px; }
+.calib-msg { margin-top: -4px; text-align: center; }
+
+/* 키치 버튼 */
+.kbtn { font-family: var(--display); border: 2.5px solid var(--k-ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--k-shadow); transition: transform .08s, box-shadow .08s, background .2s; }
+.kbtn:active { transform: translate(3px, 3px) !important; box-shadow: 1px 1px 0 var(--k-shadow); }
+.controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: none; padding: 2px 4px 4px 0; }
+.controls .kbtn { height: 62px; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 6px; align-content: center; justify-content: center; align-items: center; font-size: 19px; }
+.controls .kbtn svg { grid-row: span 2; width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.controls .kbtn span { line-height: 1; }
+.k-state { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 1px; line-height: 1.2; }
+.k-sound { transform: rotate(-2deg); }
+.k-vib { transform: rotate(1.5deg); }
+.k-calib { transform: rotate(-1deg); background: var(--k-red); color: var(--k-on-dark); }
+.k-sound[aria-pressed="true"] { background: var(--k-yellow); color: #141414; }
+.k-vib[aria-pressed="true"] { background: var(--k-blue); color: var(--k-on-dark); }
+.kbtn[aria-pressed="false"] { background: var(--surface); color: var(--muted); border-style: dashed; border-color: var(--muted); box-shadow: 2px 2px 0 var(--k-off-shadow); }
+.k-calib.running { background: var(--k-blue); animation: wiggle .5s ease-in-out infinite alternate; }
+@keyframes wiggle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.unlock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-2deg); background: var(--k-blue); color: var(--k-on-dark); font-size: 15px; padding: 8px 14px; white-space: nowrap; box-shadow: 3px 3px 0 var(--k-shadow); }
+.unlock:active { transform: translate(-50%, -50%) translate(3px, 3px) !important; }
+
+/* 보정 카운트다운 (키치) */
+.calib-count { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-4deg); width: 104px; height: 104px; border-radius: 50%; background: var(--k-yellow); border: 3px solid var(--k-ink); box-shadow: 4px 4px 0 var(--k-shadow); display: grid; place-content: center; text-align: center; color: #141414; }
+.calib-count b { font-family: var(--display); font-weight: 400; font-size: 52px; line-height: 1; font-variant-numeric: tabular-nums; }
+.calib-count span { font-size: 11px; font-weight: 700; margin-top: 2px; }
+.calib-count.tick b { animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(1.35); } to { transform: scale(1); } }
+
+/* 스트레칭 */
+.stretch { flex: 1; min-height: 0; border-radius: 22px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; transition: background .3s; }
+.c-blue { background: var(--c-blue); }
+.c-purple { background: var(--c-purple); }
+.c-green { background: var(--c-green); }
+.c-peach { background: var(--c-peach); }
+.st-head { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.seg { display: flex; gap: 4px; background: var(--seg-bg); padding: 3px; border-radius: 99px; }
+.seg button { border: 0; background: transparent; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 99px; color: var(--muted); }
+.seg button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.reco { font-family: var(--display); font-size: 15px; color: #FFFFFF; background: var(--k-red); border: 2px solid var(--k-ink); padding: 2px 10px; transform: rotate(4deg); box-shadow: 2px 2px 0 var(--k-shadow); }
+.st-fig { flex: 1; min-height: 40px; display: grid; place-items: center; }
+.fig { width: 100%; height: 100%; max-height: 220px; }
+.fig line, .fig polyline, .fig circle { stroke: var(--fig-ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.fig circle { fill: var(--fig-head); stroke-width: 4; }
+.fig .eye { fill: var(--fig-ink); stroke: none; }
+.fig .floor { stroke-width: 2; stroke-dasharray: 4 5; opacity: .4; }
+.fig .chair { fill: var(--muted); stroke: none; }
+.fig .arm { stroke-width: 5; }
+.fig-chin .head { animation: chin 2.4s ease-in-out infinite; }
+@keyframes chin { 0%, 15% { transform: translateX(10px); } 45%, 75% { transform: translateX(-4px); } 100% { transform: translateX(10px); } }
+.fig-side .head { transform-origin: 80px 60px; animation: tilt 3s ease-in-out infinite; }
+@keyframes tilt { 0%, 10% { transform: rotate(0); } 40%, 70% { transform: rotate(-24deg); } 100% { transform: rotate(0); } }
+.fig-chest .arm-l, .fig-chest .arm-r { transform-origin: 80px 64px; }
+.fig-chest .arm-l { animation: open-l 2.6s ease-in-out infinite; }
+.fig-chest .arm-r { animation: open-r 2.6s ease-in-out infinite; }
+@keyframes open-l { 0%, 10% { transform: scaleX(.45); } 45%, 70% { transform: scaleX(1) rotate(8deg); } 100% { transform: scaleX(.45); } }
+@keyframes open-r { 0%, 10% { transform: scaleX(.45); } 45%, 70% { transform: scaleX(1) rotate(-8deg); } 100% { transform: scaleX(.45); } }
+.fig-legs .shin { transform-origin: 90px 72px; animation: kick 2.8s ease-in-out infinite; }
+@keyframes kick { 0%, 15% { transform: rotate(0); } 45%, 70% { transform: rotate(-78deg); } 100% { transform: rotate(0); } }
+.st-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+.st-text { min-width: 0; }
+.st-text h2 { font-size: 18px; font-weight: 700; }
+.st-text p { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-go { flex: none; background: #141414; color: #FFFFFF; font-size: 17px; padding: 10px 16px; box-shadow: 4px 4px 0 var(--k-red); transform: rotate(-2deg); }
+.k-go:active { box-shadow: 1px 1px 0 var(--k-red); }
+.k-go.counting { background: var(--k-red); box-shadow: 4px 4px 0 var(--k-shadow); font-family: var(--mono); font-weight: 700; min-width: 74px; }
+.st-btns { display: flex; gap: 10px; align-items: center; flex: none; }
+.k-cancel { background: var(--surface); color: var(--text); font-size: 15px; padding: 9px 12px; transform: rotate(2deg); box-shadow: 3px 3px 0 var(--k-shadow); }
+
+/* 경고 오버레이 (키치, 두 테마 공통) */
+.alert-layer { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); background: repeating-linear-gradient(45deg, rgba(226,35,26,.9) 0 24px, rgba(170,15,10,.9) 24px 48px); animation: flash .3s ease-out; }
+@keyframes flash { from { opacity: 0; } to { opacity: 1; } }
+.alert-card { width: min(360px, 100%); background: var(--k-paper); color: #141414; border: 4px solid #141414; box-shadow: 9px 9px 0 #141414; padding: 24px 20px 22px; text-align: center; transform: rotate(-3deg); animation: stamp .4s cubic-bezier(.2,1.6,.4,1); }
+@keyframes stamp { from { transform: scale(1.7) rotate(-12deg); opacity: 0; } to { transform: scale(1) rotate(-3deg); opacity: 1; } }
+.alert-kicker { font-family: var(--display); color: var(--k-blue); font-size: 18px; }
+.alert-card h2 { font-family: var(--display); font-weight: 400; color: var(--k-red); font-size: clamp(48px, 16vw, 72px); line-height: 1.05; margin: 4px 0 2px; text-shadow: 3px 3px 0 rgba(226,35,26,.18); text-wrap: balance; }
+.alert-sub { font-weight: 600; font-size: 15px; margin: 8px 0 18px; line-height: 1.45; text-wrap: balance; }
+.alert-actions { display: flex; flex-direction: column; gap: 12px; }
+.alert-actions .kbtn { font-size: 19px; padding: 12px; border-radius: 99px; border-color: #141414; box-shadow: 4px 4px 0 #141414; }
+.k-alert-go { background: var(--k-red); color: #FFFFFF; transform: rotate(1deg); }
+.k-alert-ok { background: var(--k-yellow); color: #141414; transform: rotate(-1deg); }
+
+/* 예시 자세 시트 */
+.sheet-layer { position: fixed; inset: 0; z-index: 40; background: var(--sheet-dim); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: min(440px, 100%); background: var(--surface); border-radius: 20px 20px 0 0; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sheet-title { font-weight: 700; font-size: 16px; }
+.sheet-note { font-size: 12px; color: var(--muted); }
+.poses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pose-btn { border: 1.5px solid var(--line); background: var(--bg); border-radius: 14px; padding: 6px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; min-width: 0; }
+.pose-btn svg { width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 9px; display: block; }
+.pose-btn.on { border-color: var(--k-ink); background: var(--k-yellow); color: #141414; box-shadow: 3px 3px 0 var(--k-shadow); }
+.auto-thumb { width: 100%; aspect-ratio: 4 / 5; border-radius: 9px; background: #1E2226; color: #FFC93C; display: grid; place-items: center; font-family: var(--mono); font-size: 12px; font-weight: 700; text-align: center; line-height: 1.3; }
+
+.toast { position: fixed; left: 50%; top: calc(56px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 60; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 99px; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-height: 640px) {
+  .app { gap: 7px; }
+  .controls .kbtn { height: 52px; font-size: 17px; }
+  .today, .calib-msg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fig *, .rec i, .k-calib.running { animation: none !important; }
+  .alert-layer, .alert-card { animation: none; }
+}
+</style>
+
+<main class="app">
+  <header class="top">
+    <h1 class="brand"><span class="brand-dot" id="brand-dot"></span>감시 중 👀</h1>
+    <div class="top-right">
+      <span class="chip" id="mode-chip">DEMO · 자동</span>
+      <button class="k-demo" id="demo-btn" aria-haspopup="dialog">예시 자세</button>
+    </div>
+  </header>
+
+  <section class="cctv" id="cctv" aria-label="가상 CCTV 화면">
+    <svg class="scene" id="scene" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid slice" role="img" aria-label="책상 앞에 앉은 사람을 옆에서 찍은 가상 화면">
+      <defs>
+        <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".28"/></pattern>
+        <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0"/></filter>
+        <radialGradient id="vig" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient>
+      </defs>
+      <rect width="640" height="480" fill="#1E2226"/>
+      <rect y="360" width="640" height="120" fill="#2C3430"/>
+      <line x1="0" y1="360" x2="640" y2="360" stroke="#39423D" stroke-width="2"/>
+      <rect x="548" y="128" width="78" height="92" rx="4" fill="#15171A" stroke="#3A3D42" stroke-width="3"/>
+      <rect x="556" y="136" width="62" height="76" fill="#24384A" opacity=".8"/>
+      <rect x="582" y="220" width="10" height="12" fill="#3A3D42"/>
+      <rect x="440" y="230" width="200" height="18" fill="#785A46"/>
+      <rect x="600" y="248" width="14" height="222" fill="#644B3C"/>
+      <rect x="240" y="160" width="14" height="158" rx="3" fill="#3C3C46"/>
+      <rect x="250" y="305" width="100" height="13" rx="3" fill="#3C3C46"/>
+      <line x1="300" y1="318" x2="300" y2="430" stroke="#3C3C46" stroke-width="6"/>
+      <line x1="262" y1="432" x2="338" y2="432" stroke="#3C3C46" stroke-width="6" stroke-linecap="round"/>
+      <g id="fig"></g>
+      <g id="skel"></g>
+      <line x1="213" y1="0" x2="213" y2="480" stroke="#fff" stroke-opacity=".12"/>
+      <line x1="427" y1="0" x2="427" y2="480" stroke="#fff" stroke-opacity=".12"/>
+      <line x1="0" y1="160" x2="640" y2="160" stroke="#fff" stroke-opacity=".12"/>
+      <line x1="0" y1="320" x2="640" y2="320" stroke="#fff" stroke-opacity=".12"/>
+      <rect width="640" height="480" filter="url(#grain)"/>
+      <rect width="640" height="480" fill="url(#scan)"/>
+      <rect width="640" height="480" fill="url(#vig)"/>
+    </svg>
+    <div class="hud hud-tl"><span class="rec"><i></i>REC <b id="hud-clock">00:00</b></span></div>
+    <div class="hud hud-tr"><span class="hud-chip" id="hud-fps">-- FPS</span></div>
+    <div class="hud hud-bl"><span class="status-pill" id="status-pill">준비 중</span></div>
+    <div class="hud hud-br"><span class="hud-chip" id="hud-angles">목 --° · 허리 --°</span></div>
+    <button class="kbtn unlock" id="unlock" hidden>탭해서 소리·진동 켜기</button>
+    <div class="calib-count" id="calib-count" hidden aria-live="polite"><b id="calib-num">8</b><span>초 남음</span></div>
+  </section>
+
+  <section class="stats" aria-label="자세 수치">
+    <div class="tile">
+      <span class="t-label">자세 점수</span>
+      <strong class="t-big" id="score">--</strong>
+      <svg class="spark" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true"><polyline id="spark-line" points=""/></svg>
+    </div>
+    <div class="tile">
+      <span class="t-label">목</span>
+      <b class="t-val" id="neck-val">--°</b>
+      <div class="bar"><i id="neck-bar"></i><em id="neck-limit"></em></div>
+    </div>
+    <div class="tile">
+      <span class="t-label">허리</span>
+      <b class="t-val" id="torso-val">--°</b>
+      <div class="bar"><i id="torso-bar"></i><em id="torso-limit"></em></div>
+    </div>
+    <div class="tile">
+      <span class="t-label">다리</span>
+      <b class="t-val t-word" id="leg-val">--</b>
+    </div>
+  </section>
+  <p class="today" id="today">오늘 경고 0회 · 바른 자세 --% · AI 보정 필요</p>
+
+  <section class="controls" aria-label="경고 방식과 보정">
+    <button class="kbtn k-sound" id="btn-sound" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
+      <span>소리</span><small class="k-state">ON</small>
+    </button>
+    <button class="kbtn k-vib" id="btn-vib" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8M2 10v4M22 10v4" fill="none"/></svg>
+      <span>진동</span><small class="k-state">ON</small>
+    </button>
+    <button class="kbtn k-calib" id="btn-calib">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" fill="none"/></svg>
+      <span>보정</span><small class="k-state" id="calib-state">8초</small>
+    </button>
+  </section>
+  <p class="calib-msg" id="calib-msg">보정 전: 기본 기준값 사용 (목 30° · 허리 20°)</p>
+
+  <section class="stretch c-blue" id="stretch" aria-label="스트레칭">
+    <div class="st-head">
+      <div class="seg" role="tablist">
+        <button role="tab" data-key="chin" aria-selected="true">턱</button>
+        <button role="tab" data-key="side" aria-selected="false">목</button>
+        <button role="tab" data-key="chest" aria-selected="false">가슴</button>
+        <button role="tab" data-key="legs" aria-selected="false">다리</button>
+      </div>
+      <span class="reco" id="reco" hidden>추천!</span>
+    </div>
+    <div class="st-fig">
+      <svg viewBox="0 0 160 120" class="fig fig-chin" data-fig="chin" aria-hidden="true">
+        <line x1="20" y1="112" x2="140" y2="112" class="floor"/>
+        <g class="body"><line x1="80" y1="105" x2="80" y2="58"/><line x1="80" y1="70" x2="104" y2="86"/></g>
+        <g class="head"><line x1="80" y1="58" x2="84" y2="44"/><circle cx="88" cy="32" r="13"/><circle cx="96" cy="30" r="2" class="eye"/></g>
+      </svg>
+      <svg viewBox="0 0 160 120" class="fig fig-side" data-fig="side" hidden aria-hidden="true">
+        <line x1="20" y1="112" x2="140" y2="112" class="floor"/>
+        <g class="body"><line x1="80" y1="105" x2="80" y2="60"/><line x1="58" y1="64" x2="102" y2="64"/><line x1="58" y1="64" x2="54" y2="96"/></g>
+        <g class="head"><line x1="80" y1="60" x2="80" y2="48"/><circle cx="80" cy="34" r="13"/><polyline points="102,64 108,40 94,26" class="arm"/></g>
+      </svg>
+      <svg viewBox="0 0 160 120" class="fig fig-chest" data-fig="chest" hidden aria-hidden="true">
+        <line x1="20" y1="112" x2="140" y2="112" class="floor"/>
+        <g class="body"><line x1="80" y1="105" x2="80" y2="58"/><circle cx="80" cy="34" r="13"/><line x1="80" y1="58" x2="80" y2="47"/></g>
+        <g class="arm-l"><polyline points="80,64 58,70 50,52"/></g>
+        <g class="arm-r"><polyline points="80,64 102,70 110,52"/></g>
+      </svg>
+      <svg viewBox="0 0 160 120" class="fig fig-legs" data-fig="legs" hidden aria-hidden="true">
+        <line x1="20" y1="112" x2="140" y2="112" class="floor"/>
+        <rect x="46" y="74" width="40" height="5" class="chair"/>
+        <g class="body"><line x1="62" y1="72" x2="62" y2="30"/><circle cx="64" cy="18" r="11"/><line x1="62" y1="40" x2="82" y2="56"/><line x1="62" y1="72" x2="90" y2="72"/></g>
+        <g class="shin"><line x1="90" y1="72" x2="90" y2="110"/><line x1="90" y1="110" x2="102" y2="110"/></g>
+      </svg>
+    </div>
+    <div class="st-foot">
+      <div class="st-text">
+        <h2 id="st-title">턱 당기기</h2>
+        <p id="st-sub">거북목 응급처치 · 5초 × 6회</p>
+      </div>
+      <div class="st-btns">
+        <button class="kbtn k-cancel" id="st-cancel" hidden>취소</button>
+        <button class="kbtn k-go" id="st-go">따라하기</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="alert-layer" id="alert" hidden role="alertdialog" aria-labelledby="alert-title" aria-describedby="alert-sub">
+  <div class="alert-card">
+    <p class="alert-kicker" id="alert-kicker">자세 경보 발령</p>
+    <h2 id="alert-title">거북목!</h2>
+    <p class="alert-sub" id="alert-sub">목이 기준보다 앞으로 나왔어요</p>
+    <div class="alert-actions">
+      <button class="kbtn k-alert-go" id="alert-stretch">스트레칭 하러 가기</button>
+      <button class="kbtn k-alert-ok" id="alert-ok">고쳐 앉았어요</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-layer" id="demo-sheet" hidden role="dialog" aria-labelledby="sheet-title">
+  <div class="sheet">
+    <div class="sheet-head">
+      <p class="sheet-title" id="sheet-title">예시 자세 고르기</p>
+      <span class="sheet-note">고른 자세가 3초 이어지면 경고가 떠요</span>
+    </div>
+    <div class="poses" id="poses"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* 감시 중 👀 시연판
+ * 카메라와 서버 없이 브라우저만으로 돈다. 가상 CCTV가 예시 자세를 그리고,
+ * 실제 시스템(app/analyzer.py)과 같은 공식으로 각도를 계산해 판정한다.
+ * 이상점수는 IsolationForest 대신 보정 데이터 기준 z-점수로 흉내 낸다(시연용 근사).
+ */
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // ------------------------------------------------------------ 설정 (config.json의 rules와 같은 값)
+  const CFG = { neckMax: 30, neckMargin: 12, torsoMax: 20, torsoMargin: 10, ankleDropMin: 0.35, visMin: 0.5,
+                hold: 3, cooldown: 30, smooth: 5, fps: 10, calibSec: 8 };
+
+  // ------------------------------------------------------------ 예시 자세 (640×480 측면 화면 좌표, 오른쪽을 바라봄)
+  const BASE = { hip: [300, 300], sh: [302, 170], ear: [312, 112], nose: [338, 118], knee: [410, 302], ankle: [412, 425], av: 0.95, kv: 0.9 };
+  const POSES = {
+    GOOD:        { ...BASE },
+    TURTLE_NECK: { ...BASE, sh: [312, 174], ear: [362, 128], nose: [388, 140] },
+    SLOUCH:      { ...BASE, hip: [296, 302], sh: [360, 192], ear: [380, 134], nose: [406, 142] },
+    CROSS_LEG:   { ...BASE, knee: [395, 284], ankle: [330, 300], av: 0.15 },
+    LEG_CROSS:   { ...BASE, knee: [402, 268], ankle: [452, 304], far: true },
+    AWAY:        null,
+  };
+  const LABEL = { GOOD: "바른 자세", TURTLE_NECK: "거북목", SLOUCH: "허리 굽음", CROSS_LEG: "아빠다리", LEG_CROSS: "다리 꼬기", ANOMALY: "자세 흐트러짐", AWAY: "자리 비움" };
+  const ADVICE = {
+    TURTLE_NECK: "목이 기준보다 앞으로 나왔어요. 턱을 살짝 당겨 보세요.",
+    SLOUCH: "허리가 앞으로 굽었어요. 엉덩이를 의자 끝까지 붙이세요.",
+    CROSS_LEG: "다리가 의자 위로 올라갔어요. 두 발을 바닥에 내려놓으세요.",
+    LEG_CROSS: "다리를 꼬고 앉았어요. 두 발을 바닥에 나란히 놓아 보세요.",
+    ANOMALY: "평소 바른 자세와 많이 달라요. 한번 고쳐 앉아 볼까요?",
+  };
+  const SCENARIO = [["GOOD", 8], ["TURTLE_NECK", 8], ["GOOD", 4], ["SLOUCH", 8], ["GOOD", 4], ["CROSS_LEG", 8], ["GOOD", 4], ["LEG_CROSS", 8], ["GOOD", 4], ["AWAY", 4]];
+  const CYCLE = SCENARIO.reduce((a, [, d]) => a + d, 0);
+
+  const STRETCHES = {
+    chin:  { title: "턱 당기기",     sub: "거북목 응급처치 · 5초 × 6회",          color: "c-blue" },
+    side:  { title: "목 옆 늘리기",   sub: "뻣뻣한 승모근 풀기 · 좌우 15초씩",     color: "c-purple" },
+    chest: { title: "가슴 활짝 펴기", sub: "굽은 등 되돌리기 · 10초 × 3회",       color: "c-green" },
+    legs:  { title: "무릎 펴기",     sub: "다리 풀고 혈액순환 · 한 다리 10초",    color: "c-peach" },
+  };
+  const STRETCH_FOR = { TURTLE_NECK: "chin", SLOUCH: "chest", CROSS_LEG: "legs", LEG_CROSS: "legs", ANOMALY: "side" };
+  const BEEP = { TURTLE_NECK: [[880, 150], [880, 150]], SLOUCH: [[520, 400]], CROSS_LEG: [[1100, 100], [1100, 100], [1100, 100]], LEG_CROSS: [[1100, 100], [1100, 100], [1100, 100]], ANOMALY: [[660, 250]] };
+  const VIB = { TURTLE_NECK: [150, 120, 150], SLOUCH: [400], CROSS_LEG: [100, 100, 100, 100, 100], LEG_CROSS: [100, 100, 100, 100, 100], ANOMALY: [250] };
+  const PENALTY = { 1: 15, 2: 25, 3: 35 };
+
+  // ------------------------------------------------------------ 상태
+  const S = {
+    mode: "AUTO", t0: performance.now(), lastSwitch: 0, prevPose: "GOOD", curPose: "GOOD",
+    window: [], since: {}, lastAlert: {}, baseline: null, model: null,
+    calibUntil: 0, calibSamples: [], sound: true, vib: true, audio: null, unlocked: false,
+    stats: { alerts: 0, measured: 0, good: 0 }, scores: [], lastSec: 0, lastUi: 0, fps: 0, lastTick: 0,
+    stretch: "chin", timer: null, alertTimer: null, result: null,
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem("pg-demo-settings") || "{}");
+    if (typeof saved.sound === "boolean") S.sound = saved.sound;
+    if (typeof saved.vib === "boolean") S.vib = saved.vib;
+  } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
+  function saveSettings() { try { localStorage.setItem("pg-demo-settings", JSON.stringify({ sound: S.sound, vib: S.vib })); } catch (e) {} }
+
+  // ------------------------------------------------------------ 자세 선택 / 시나리오
+  function poseAt(sec) {
+    if (S.calibUntil) return "GOOD";
+    if (S.mode !== "AUTO") return S.mode;
+    let t = sec % CYCLE, acc = 0;
+    for (const [k, d] of SCENARIO) { if (t < acc + d) return k; acc += d; }
+    return "GOOD";
+  }
+  const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  function blendPose(now) {
+    const key = poseAt((now - S.t0) / 1000);
+    if (key !== S.curPose) { S.prevPose = S.curPose; S.curPose = key; S.lastSwitch = now; }
+    const cur = POSES[S.curPose], prev = POSES[S.prevPose];
+    if (!cur) return null;
+    const k = Math.min(1, (now - S.lastSwitch) / 900);
+    if (!prev || k >= 1) return { ...cur };
+    const out = { far: k > 0.5 ? cur.far : prev.far };
+    for (const p of ["hip", "sh", "ear", "nose", "knee", "ankle"]) out[p] = lerp(prev[p], cur[p], k);
+    out.av = prev.av + (cur.av - prev.av) * k;
+    out.kv = cur.kv;
+    return out;
+  }
+  function jitter(pose, now) {
+    if (!pose) return null;
+    const w = Math.sin(now / 1000 * 1.7) * 2;
+    const j = () => (Math.random() - 0.5) * 2.4;
+    const out = { ...pose };
+    for (const p of ["hip", "sh", "ear", "nose", "knee", "ankle"]) out[p] = [pose[p][0] + w + j(), pose[p][1] + j()];
+    return out;
+  }
+
+  // ------------------------------------------------------------ 그리기
+  const BODY = "#9696A0", FAR = "#6C6C76";
+  const pt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  const ln = (a, b, w, c) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  function figureSVG(p) {
+    if (!p) return "";
+    let s = "";
+    if (p.far) { // 다리 꼬기: 바닥에 있는 반대쪽 다리
+      const fk = [410, 305], fa = [412, 425];
+      s += ln(p.hip, fk, 24, FAR) + ln(fk, fa, 18, FAR) + ln(fa, [fa[0] + 26, fa[1]], 12, FAR);
+    }
+    s += ln(p.hip, p.knee, 26, BODY);
+    if (p.av > 0.5) {
+      s += ln(p.knee, p.ankle, 20, BODY);
+      s += p.far ? ln(p.ankle, [p.ankle[0] + 20, p.ankle[1] + 10], 12, BODY) : ln(p.ankle, [p.ankle[0] + 26, p.ankle[1]], 12, BODY);
+    } else {
+      s += `<ellipse cx="${(p.hip[0] + 45).toFixed(1)}" cy="${(p.hip[1] - 6).toFixed(1)}" rx="60" ry="16" fill="${BODY}"/>`;
+    }
+    s += ln(p.hip, p.sh, 34, BODY) + ln(p.sh, p.ear, 18, BODY);
+    s += `<circle cx="${(p.ear[0] + 10).toFixed(1)}" cy="${(p.ear[1] - 6).toFixed(1)}" r="30" fill="${BODY}"/>`;
+    const hand = [p.sh[0] + 128, 234], elbow = [(p.sh[0] + hand[0]) / 2 - 6, p.sh[1] + 62];
+    s += ln(p.sh, elbow, 14, BODY) + ln(elbow, hand, 12, BODY);
+    return s;
+  }
+  function skeletonSVG(p, bad) {
+    if (!p) return "";
+    const c = bad ? "#F0372E" : "#62D884";
+    let s = ln(p.nose, p.ear, 3, c) + ln(p.ear, p.sh, 4, c) + ln(p.sh, p.hip, 4, c) + ln(p.hip, p.knee, 4, c);
+    if (p.av > 0.5) s += ln(p.knee, p.ankle, 4, c);
+    const joints = ["nose", "ear", "sh", "hip", "knee"].concat(p.av > 0.5 ? ["ankle"] : []);
+    for (const j of joints) s += `<circle cx="${p[j][0].toFixed(1)}" cy="${p[j][1].toFixed(1)}" r="5.5" fill="#FFFFFF"/>`;
+    return s;
+  }
+  function thumbSVG(key) {
+    const p = POSES[key];
+    const bad = key !== "GOOD" && key !== "AWAY";
+    return `<svg viewBox="205 70 300 375" aria-hidden="true">
+      <rect x="205" y="70" width="300" height="375" fill="#1E2226"/>
+      <rect x="205" y="360" width="300" height="85" fill="#2C3430"/>
+      <rect x="440" y="230" width="80" height="18" fill="#785A46"/>
+      <rect x="240" y="160" width="14" height="158" rx="3" fill="#3C3C46"/>
+      <rect x="250" y="305" width="100" height="13" rx="3" fill="#3C3C46"/>
+      <line x1="300" y1="318" x2="300" y2="430" stroke="#3C3C46" stroke-width="6"/>
+      ${figureSVG(p)}${skeletonSVG(p, bad)}
+      ${p ? "" : `<text x="355" y="250" text-anchor="middle" font-size="34" fill="#9696A0" font-family="sans-serif">?</text>`}
+    </svg>`;
+  }
+
+  // ------------------------------------------------------------ 특징 계산 (analyzer.py FeatureExtractor와 같은 공식)
+  const deg = (r) => r * 180 / Math.PI;
+  const angleV = (lower, upper) => deg(Math.atan2(upper[0] - lower[0], lower[1] - upper[1])); // 수직에서 앞으로 기운 각도
+  function features(p) {
+    const torsoLen = Math.max(Math.hypot(p.sh[0] - p.hip[0], p.sh[1] - p.hip[1]), 1);
+    return { neck: angleV(p.sh, p.ear), torso: angleV(p.hip, p.sh), ankleDrop: (p.ankle[1] - p.knee[1]) / torsoLen, av: p.av, kv: p.kv };
+  }
+  function smooth(f) {
+    S.window.push(f);
+    if (S.window.length > CFG.smooth) S.window.shift();
+    const n = S.window.length, out = {};
+    for (const k of Object.keys(f)) out[k] = S.window.reduce((a, x) => a + x[k], 0) / n;
+    return out;
+  }
+  const severity = (value, thr, step) => { const over = value - thr; return over > step * 2 ? 3 : over > step ? 2 : 1; };
+
+  // ------------------------------------------------------------ 규칙 판정 (TurtleNeckRule / SlouchRule / CrossLegRule)
+  function limits() {
+    const b = S.baseline;
+    return { neck: b ? Math.min(CFG.neckMax, b.neck + CFG.neckMargin) : CFG.neckMax,
+             torso: b ? Math.min(CFG.torsoMax, b.torso + CFG.torsoMargin) : CFG.torsoMax };
+  }
+  function rules(f) {
+    const L = limits(), v = [];
+    if (f.neck > L.neck) v.push({ type: "TURTLE_NECK", value: f.neck, thr: L.neck, sev: severity(f.neck, L.neck, 8) });
+    if (f.torso > L.torso) v.push({ type: "SLOUCH", value: f.torso, thr: L.torso, sev: severity(f.torso, L.torso, 8) });
+    if (f.kv >= CFG.visMin) {
+      if (f.av < CFG.visMin) v.push({ type: "CROSS_LEG", value: f.av, thr: CFG.visMin, sev: 2 });
+      else if (f.ankleDrop < CFG.ankleDropMin) v.push({ type: "LEG_CROSS", value: f.ankleDrop, thr: CFG.ankleDropMin, sev: severity(CFG.ankleDropMin, f.ankleDrop, 0.15) });
+    }
+    return v;
+  }
+
+  // ------------------------------------------------------------ 보정 + 이상점수(시연용 근사)
+  const vec = (f) => [f.neck, f.torso, f.ankleDrop, f.av];
+  const FLOOR = [2, 2, 0.05, 0.03];
+  function fitModel(samples) {
+    const X = samples.map(vec), n = X.length;
+    const mean = [0, 1, 2, 3].map((i) => X.reduce((a, x) => a + x[i], 0) / n);
+    const std = [0, 1, 2, 3].map((i) => Math.max(FLOOR[i], Math.sqrt(X.reduce((a, x) => a + (x[i] - mean[i]) ** 2, 0) / n)));
+    return { mean, std };
+  }
+  function anomalyScore(f) {
+    if (!S.model) return null;
+    const z = vec(f).map((x, i) => (x - S.model.mean[i]) / S.model.std[i]);
+    const rms = Math.sqrt(z.reduce((a, x) => a + x * x, 0) / z.length);
+    return Math.max(-0.5, Math.min(0.35, 0.3 - 0.06 * rms));
+  }
+  const median = (arr) => { const a = [...arr].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+  function finishCalibration() {
+    const samples = S.calibSamples;
+    S.calibUntil = 0;
+    $("btn-calib").classList.remove("running");
+    $("calib-state").textContent = `${CFG.calibSec}초`;
+    $("calib-count").hidden = true;
+    if (samples.length < 30) { $("calib-msg").textContent = "보정 실패: 머리부터 발목까지 화면에 보이게 앉아 주세요"; return; }
+    S.baseline = { neck: median(samples.map((s) => s.neck)), torso: median(samples.map((s) => s.torso)) };
+    S.model = fitModel(samples);
+    S.since = {};
+    const L = limits();
+    $("calib-msg").textContent = `보정 완료: 내 기준 목 ${S.baseline.neck.toFixed(1)}° · 허리 ${S.baseline.torso.toFixed(1)}° → 경고선 ${L.neck.toFixed(0)}° · ${L.torso.toFixed(0)}°`;
+    toast("보정 완료! 이제 내 몸 기준으로 판단해요");
+  }
+
+  // ------------------------------------------------------------ 한 프레임 처리
+  function analyze(p, nowSec) {
+    if (!p) { S.since = {}; S.window = []; return { status: "AWAY", f: null, v: [], score: 0, anom: null, alert: null }; }
+    const f = smooth(features(p));
+    if (S.calibUntil) S.calibSamples.push(f);
+    const v = rules(f);
+    const anom = anomalyScore(f);
+    if (!v.length && anom != null && anom < 0) v.push({ type: "ANOMALY", value: anom, thr: 0, sev: 1 });
+    const active = new Set(v.map((x) => x.type));
+    for (const t of Object.keys(S.since)) if (!active.has(t)) delete S.since[t];
+    let alert = null;
+    for (const x of [...v].sort((a, b) => b.sev - a.sev)) {
+      if (S.since[x.type] == null) S.since[x.type] = nowSec;
+      const held = nowSec - S.since[x.type] >= CFG.hold;
+      const cooled = nowSec - (S.lastAlert[x.type] ?? -1e9) >= CFG.cooldown;
+      if (held && cooled && !alert && !S.calibUntil) { alert = x; S.lastAlert[x.type] = nowSec; }
+    }
+    const score = Math.max(0, 100 - v.reduce((a, x) => a + PENALTY[x.sev], 0));
+    const status = v.length ? v.reduce((a, b) => (b.sev > a.sev ? b : a)).type : "GOOD";
+    return { status, f, v, score, anom, alert };
+  }
+
+  function tick() {
+    const now = performance.now(), nowSec = now / 1000;
+    if (S.lastTick) S.fps = 0.8 * S.fps + 0.2 * (1000 / Math.max(now - S.lastTick, 1));
+    S.lastTick = now;
+    const p = jitter(blendPose(now), now);
+    const r = analyze(p, nowSec);
+    S.result = r;
+    const bad = !["GOOD", "AWAY"].includes(r.status);
+    $("fig").innerHTML = figureSVG(p);
+    $("skel").innerHTML = skeletonSVG(p, bad);
+    if (S.calibUntil && now >= S.calibUntil) finishCalibration();
+    if (r.alert) onAlert(r.alert);
+    if (nowSec - S.lastSec >= 1) { // 1초 요약 (실제 시스템의 MQTT sample 토픽에 해당)
+      S.lastSec = nowSec;
+      if (r.status !== "AWAY") { S.stats.measured++; if (r.status === "GOOD") S.stats.good++; pushScore(r.score); }
+    }
+    if (now - S.lastUi >= 300) { S.lastUi = now; render(r); }
+  }
+
+  // ------------------------------------------------------------ 화면 갱신
+  function setBar(barId, limitId, value, limit, max) {
+    const bar = $(barId);
+    bar.style.width = `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
+    bar.classList.toggle("over", value > limit);
+    $(limitId).style.left = `${Math.min(100, (limit / max) * 100)}%`;
+  }
+  function pushScore(v) {
+    S.scores.push(v);
+    if (S.scores.length > 60) S.scores.shift();
+    const n = Math.max(S.scores.length - 1, 1);
+    $("spark-line").setAttribute("points", S.scores.map((y, i) => `${(i / n) * 240},${96 - y * 0.9}`).join(" "));
+  }
+  function render(r) {
+    const bad = !["GOOD", "AWAY"].includes(r.status);
+    const pill = $("status-pill");
+    if (S.calibUntil) {
+      const left = Math.max(1, Math.ceil((S.calibUntil - performance.now()) / 1000));
+      pill.textContent = `보정 중 ${left}초`; pill.className = "status-pill calib";
+      $("calib-state").textContent = `${left}초 남음`;
+      $("calib-msg").textContent = `보정 중: 바른 자세를 유지하세요 (${left}초 남음)`;
+      const num = $("calib-num"), box = $("calib-count");
+      if (num.textContent !== String(left)) { num.textContent = left; box.classList.remove("tick"); void box.offsetWidth; box.classList.add("tick"); }
+      box.hidden = false;
+    }
+    else { pill.textContent = LABEL[r.status]; pill.className = `status-pill ${r.status === "GOOD" ? "good" : r.status === "AWAY" ? "away" : "bad"}`; }
+    $("cctv").classList.toggle("bad", bad && !S.calibUntil);
+    $("brand-dot").classList.toggle("bad", bad && !S.calibUntil);
+    $("score").textContent = r.status === "AWAY" ? "--" : r.score;
+    $("hud-fps").textContent = `${S.fps.toFixed(1)} FPS`;
+    const has = (t) => r.v.some((x) => x.type === t);
+    const L = limits();
+    if (r.f) {
+      $("neck-val").textContent = `${r.f.neck.toFixed(0)}°`;
+      $("torso-val").textContent = `${r.f.torso.toFixed(0)}°`;
+      $("hud-angles").textContent = `목 ${r.f.neck.toFixed(0)}° · 허리 ${r.f.torso.toFixed(0)}°`;
+      setBar("neck-bar", "neck-limit", r.f.neck, L.neck, 60);
+      setBar("torso-bar", "torso-limit", r.f.torso, L.torso, 45);
+    } else {
+      $("neck-val").textContent = "--°"; $("torso-val").textContent = "--°"; $("hud-angles").textContent = "목 --° · 허리 --°";
+    }
+    $("neck-val").classList.toggle("over", has("TURTLE_NECK"));
+    $("torso-val").classList.toggle("over", has("SLOUCH"));
+    const leg = r.status === "AWAY" ? "--" : has("CROSS_LEG") ? "올라감" : has("LEG_CROSS") ? "꼬았음" : "바닥";
+    $("leg-val").textContent = leg;
+    $("leg-val").classList.toggle("over", has("CROSS_LEG") || has("LEG_CROSS"));
+    const st = S.stats;
+    $("today").textContent = [
+      `오늘 경고 ${st.alerts}회`,
+      `바른 자세 ${st.measured ? Math.round((st.good / st.measured) * 100) : "--"}%`,
+      r.anom == null ? "AI 보정 필요" : `AI 이상점수 ${r.anom.toFixed(2)}`,
+    ].join(" · ");
+    const sec = Math.floor((performance.now() - S.t0) / 1000);
+    $("hud-clock").textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+  }
+
+  // ------------------------------------------------------------ 즉각 피드백
+  function beep(type) {
+    if (!S.sound || !S.audio) return;
+    const ctx = S.audio;
+    let t = ctx.currentTime;
+    for (const [hz, ms] of BEEP[type] || [[700, 250]]) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "square"; osc.frequency.value = hz;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t); osc.stop(t + ms / 1000 + 0.02);
+      t += ms / 1000 + 0.12;
+    }
+  }
+  function vibrate(type) {
+    if (S.vib && navigator.vibrate) { try { navigator.vibrate(VIB[type] || [250]); } catch (e) {} }
+  }
+  function onAlert(a) {
+    S.stats.alerts++;
+    $("alert-title").textContent = `${LABEL[a.type]}!`;
+    $("alert-kicker").textContent = a.sev >= 3 ? "위험 단계 경보" : a.sev === 2 ? "경고 단계 경보" : "주의 단계 경보";
+    $("alert-sub").textContent = ADVICE[a.type] || "자세를 고쳐 앉아 주세요.";
+    $("alert").dataset.type = a.type;
+    $("demo-sheet").hidden = true;
+    $("alert").hidden = false;
+    beep(a.type);
+    vibrate(a.type);
+    showStretch(STRETCH_FOR[a.type] || "chin", true);
+    clearTimeout(S.alertTimer);
+    S.alertTimer = setTimeout(closeAlert, 7000);
+  }
+  function closeAlert() { $("alert").hidden = true; }
+
+  // ------------------------------------------------------------ 스트레칭
+  function showStretch(key, recommended = false) {
+    if (S.timer) return;
+    S.stretch = key;
+    const s = STRETCHES[key];
+    $("stretch").className = `stretch ${s.color}`;
+    $("st-title").textContent = s.title;
+    $("st-sub").textContent = s.sub;
+    document.querySelectorAll(".fig").forEach((f) => f.toggleAttribute("hidden", f.dataset.fig !== key));
+    document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.key === key)));
+    $("reco").hidden = !recommended;
+  }
+  function stopStretch(msg) {
+    clearInterval(S.timer); S.timer = null;
+    const btn = $("st-go");
+    btn.classList.remove("counting"); btn.textContent = "따라하기";
+    $("st-cancel").hidden = true;
+    $("reco").hidden = true;
+    if (msg) toast(msg);
+  }
+  function startStretch() {
+    if (S.timer) return;
+    const btn = $("st-go");
+    let left = 30;
+    btn.classList.add("counting");
+    btn.textContent = `${left}초`;
+    $("st-cancel").hidden = false;
+    S.timer = setInterval(() => {
+      left -= 1;
+      btn.textContent = `${left}초`;
+      if (left <= 0) stopStretch("잘했어요! 다시 바르게 앉아 볼까요?");
+    }, 1000);
+  }
+
+  // ------------------------------------------------------------ 설정 · 소리 허용
+  function renderToggles() {
+    for (const [id, on] of [["btn-sound", S.sound], ["btn-vib", S.vib]]) {
+      $(id).setAttribute("aria-pressed", String(on));
+      $(id).querySelector(".k-state").textContent = on ? "ON" : "OFF";
+    }
+    $("unlock").hidden = S.unlocked || !(S.sound || S.vib);
+  }
+  function unlock() {
+    // 브라우저는 사용자가 한 번 터치한 뒤에만 소리와 진동을 허용한다
+    try {
+      if (!S.audio) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) S.audio = new AC(); }
+      if (S.audio && S.audio.state === "suspended") S.audio.resume();
+    } catch (e) {}
+    S.unlocked = true;
+    renderToggles();
+  }
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => (t.hidden = true), 2400);
+  }
+
+  // ------------------------------------------------------------ 예시 자세 시트
+  const POSE_ORDER = ["AUTO", "GOOD", "TURTLE_NECK", "SLOUCH", "CROSS_LEG", "LEG_CROSS", "AWAY"];
+  function buildSheet() {
+    $("poses").innerHTML = POSE_ORDER.map((k) => `
+      <button class="pose-btn${k === S.mode ? " on" : ""}" data-pose="${k}" aria-pressed="${k === S.mode}">
+        ${k === "AUTO" ? `<span class="auto-thumb" aria-hidden="true">AUTO<br>${CYCLE}초<br>순환</span>` : thumbSVG(k)}
+        <span>${k === "AUTO" ? "자동 순환" : LABEL[k]}</span>
+      </button>`).join("");
+    $("poses").querySelectorAll(".pose-btn").forEach((b) => (b.onclick = () => setMode(b.dataset.pose)));
+  }
+  function setMode(mode) {
+    S.mode = mode;
+    if (mode === "AUTO") S.t0 = performance.now();
+    $("mode-chip").textContent = `DEMO · ${mode === "AUTO" ? "자동" : LABEL[mode]}`;
+    $("demo-sheet").hidden = true;
+    buildSheet();
+    toast(mode === "AUTO" ? "예시 자세를 자동으로 바꿔요" : `예시 자세: ${LABEL[mode]}`);
+  }
+
+  // ------------------------------------------------------------ 시작
+  buildSheet();
+  renderToggles();
+  showStretch("chin");
+  document.addEventListener("pointerdown", unlock, { once: true });
+  $("unlock").onclick = unlock;
+  $("btn-sound").onclick = () => { S.sound = !S.sound; saveSettings(); renderToggles(); toast(S.sound || S.vib ? `경고 방식: ${[S.sound && "소리", S.vib && "진동"].filter(Boolean).join(" + ")}` : "경고는 화면에만 표시돼요"); };
+  $("btn-vib").onclick = () => { S.vib = !S.vib; saveSettings(); renderToggles(); toast(S.sound || S.vib ? `경고 방식: ${[S.sound && "소리", S.vib && "진동"].filter(Boolean).join(" + ")}` : "경고는 화면에만 표시돼요"); };
+  $("btn-calib").onclick = () => {
+    if (S.calibUntil) return toast("이미 보정 중이에요");
+    S.calibSamples = []; S.window = []; S.calibUntil = performance.now() + CFG.calibSec * 1000;
+    $("btn-calib").classList.add("running");
+    $("calib-state").textContent = `${CFG.calibSec}초 남음`;
+    $("calib-msg").textContent = `보정 중: 바른 자세를 유지하세요 (${CFG.calibSec}초 남음)`;
+    $("calib-num").textContent = CFG.calibSec;
+    $("calib-count").hidden = false;
+  };
+  document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => showStretch(b.dataset.key)));
+  $("st-go").onclick = startStretch;
+  $("st-cancel").onclick = () => stopStretch("스트레칭을 취소했어요");
+  $("alert-ok").onclick = closeAlert;
+  $("alert-stretch").onclick = () => { closeAlert(); startStretch(); };
+  $("demo-btn").onclick = () => { $("demo-sheet").hidden = false; };
+  $("demo-sheet").onclick = (e) => { if (e.target.id === "demo-sheet") $("demo-sheet").hidden = true; };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("demo-sheet").hidden = true; closeAlert(); } });
+  setInterval(tick, 1000 / CFG.fps);
+  tick();
+})();
+</script>
+
+</body></html>
