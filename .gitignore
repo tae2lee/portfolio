@@ -1,0 +1,40 @@
+# 비밀 정보
+.env
+*.key
+*.pem
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+
+# 데이터, 모델, 결과물
+data/
+*.db
+*.csv
+*.pt
+*.pkl
+*.onnx
+*.task
+result.json
+*.apk
+*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Flutter, Android
+.dart_tool/
+build/
+.gradle/
+local.properties
+.flutter-plugins-dependencies
+
+# IDE, OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
