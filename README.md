@@ -26,19 +26,22 @@
 |---|---|
 | 언어 | Python, C(Arduino), Dart |
 | 임베디드와 센서 | Arduino, ESP8266, Raspberry Pi, 환경 센서 제어 |
-| AI와 비전 | OpenCV, MediaPipe Pose, scikit-learn, 기계학습 |
-| 데이터와 통신 | MQTT(Mosquitto), SQLite |
-| 앱 | Flutter |
+| AI와 비전 | OpenCV, MediaPipe Pose, scikit-learn(IsolationForest), PyTorch, 기계학습 |
+| 데이터와 통신 | MQTT(Mosquitto), SQLite, Flask |
+| 앱 | Flutter, WebView, Figma |
 
 ## 연구 경험
 ### IoT 기반 철도 환경 다구역 모니터링
 - 역할: 센서 데이터 수집과 정제, MQTT 전송 파이프라인 구축
 - 내용: 소음, 진동, 미세먼지 등 6종 센서 값을 단말에서 정제해 Raspberry Pi 브로커로 모으고, 구역별 상태를 관제 화면에 연동했습니다.
+- 구조: 센서마다 값의 형식과 주기가 달라 단말에서 먼저 정제하고 전송은 MQTT로 통일했습니다. 여러 단말이 한 브로커에 발행하고 관제 쪽이 구독하는 구조라 구역이 늘어도 연결 방식을 바꿀 필요가 없습니다.
 - 보안·민감 데이터로 코드는 비공개입니다. [요약 보기](lab-railway)
 
 ### 가변형 표지판(VMS) 이상 탐지
 - 역할: OpenCV 기반 영상 전처리, 영상 차분 기반 결함 감지 보조 파이프라인 구현
 - 내용: 투시 변환과 이진화로 표지판 영역을 정리하고, 재구성 모델의 오차와 영상 차분 결과를 비교해 LED 결함과 빛 변화를 구분했습니다.
+- 문제와 해결: LED 단선과 소등을 현장 순찰로만 확인하고 있었고, 날씨와 빛 반사, 야간 조도 변화 때문에 정상 표지판이 결함으로 보이는 오탐이 많았습니다. 촬영 각도와 배경의 영향을 먼저 없애려고 전처리를 앞단에 두었고, 재구성 오차만으로는 조도 변화와 결함이 구분되지 않아 영상 차분 결과를 함께 비교했습니다.
+- 이 연구의 코드는 저장소에 없고 내용만 요약했습니다.
 
 ### 전광판 문자 인식 CNN 전처리
 - 역할: 제1저자로 3단계 전처리 설계, 성능 비교, 논문 작성과 발표
@@ -50,7 +53,7 @@
 |---|---|---|---|
 | [약봉투 판독반](capstone-pill-reader) | 팀 (캡스톤) | 프론트엔드, WebView 앱 이식 | AI, AIoT |
 | [학교 앱 리디자인](mobile-app-redesign) | 팀 | 도서관 탭 설계와 구현 | AIoT |
-| [감시 중](personal-posture-correction) | 개인 | 자세 감지 Edge 시스템 | AIoT, AI |
+| [감시 중](personal-posture-correction) | 개인 | 자세 감지 Edge 시스템 (가상 입력으로 확인한 단계) | AIoT, AI |
 
 ## 수상
 - 2026 한국컴퓨터정보학회 하계학술대회 우수논문상 (2026.07)
