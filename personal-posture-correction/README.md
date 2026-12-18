@@ -11,6 +11,8 @@
 ## 사용 기술
 Python, MediaPipe Pose, OpenCV, scikit-learn(IsolationForest), MQTT, SQLite, Flask(SSE), Raspberry Pi GPIO
 
+계획한 하드웨어는 Raspberry Pi 5와 Camera Module 3이며 실기기 검증 전입니다.
+
 ## 실행 방법
 ```
 pip install -r requirements.txt
@@ -18,6 +20,18 @@ python main.py                 # 가상 입력, http://127.0.0.1:5000
 python -m pytest               # 테스트 10개
 ```
 카메라 사용 시에는 MediaPipe의 `pose_landmarker_lite.task` 파일을 받아 `python main.py --camera` 로 실행합니다. 설치 없이 화면만 보려면 `web/demo.html` 을 브라우저로 엽니다.
+
+## 파일 구성
+| 파일 | 역할 |
+|---|---|
+| `main.py` | 실행(가상 입력 또는 `--camera`) |
+| `app/estimator.py` | 입력 계층: 가상 자세 또는 카메라와 MediaPipe |
+| `app/analyzer.py` | 관절 좌표, 각도, 자세 판정, 경고 여부 |
+| `app/bus.py` | 발행·구독(MQTT 브로커가 없으면 내부 버스) |
+| `app/store.py` | SQLite 저장(각도와 상태만, 영상 없음) |
+| `app/server.py` | 대시보드(시연 화면, 실시간 상태 SSE, 통계 API) |
+| `app/alerts.py` | 부저와 진동 모터(Raspberry Pi GPIO, 없으면 콘솔 출력) |
+| `tests/` | pytest 10개 |
 
 ## 동작 방식
 | 항목 | 기준 |
@@ -27,9 +41,13 @@ python -m pytest               # 테스트 10개
 | 아빠다리 | 무릎은 보이는데 발목이 안 보이거나 무릎 높이로 올라옴 |
 | 이상 자세 | 바른 자세 8초로 학습한 IsolationForest |
 
+## 설계 선택
+- 나쁜 자세는 사람마다 모양이 달라 데이터를 모으기 어렵습니다. 그래서 바른 자세를 짧게 보정하고 그 기준에서 벗어나는 자세를 찾는 IsolationForest를 썼고, 규칙 기반 판정과 함께 써서 서로 보완하게 했습니다.
+- 기기 한 대 규모라 Kafka 대신 MQTT와 SQLite를 썼고, 브로커가 없으면 내부 버스로 전환됩니다.
+
 ## 트러블슈팅
 - 순간적인 흔들림에 경고가 뜨는 문제: 5프레임 이동평균과 3초 지속 확인
-- 같은 경고 반복: 30초 재알림 제한
+- 같은 경고 반복: 직접 써 보니 판정이 맞아도 경고가 잦으면 불편해서 30초 재알림 제한
 - MQTT 브로커가 없는 환경: 내부 버스로 전환
 
 ## 담당 역할 및 기여도
